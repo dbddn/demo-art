@@ -3,63 +3,51 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Demo</title>
-    <link rel="stylesheet" href="css/styles.css">
+    <title>创作工作台</title>
+    <link rel="stylesheet" href="css/base.css">
+    <link rel="stylesheet" href="css/create.css">
   </head>
   <body data-page="create">
-    <main class="page-shell">
-      <div class="create-layout">
-        <aside class="create-left-nav">
-          <p class="eyebrow">ART MEMO</p>
-          <h2>艺笺</h2>
-          <button id="navCreate" class="left-nav-btn active" type="button">创作</button>
-          <button id="navGallery" class="left-nav-btn" type="button">画廊</button>
-        </aside>
+    <a class="floating-logo" href="create.html" aria-label="返回创作首页">
+      <img
+        class="product-logo"
+        src="https://minio-infmonkeys.d.run/monkeys/user-files/base/Ranpdy_tqpBOG4444qTxqgSAoLkU.svg"
+        alt="Logo"
+      >
+    </a>
+    <main class="create-page">
+      <section class="composer-shell">
+        <article class="prompt-card">
+          <input id="imageInput" type="file" accept="image/*" multiple>
+          <input id="videoInput" type="file" accept="video/*" multiple>
 
-        <div>
-          <header class="page-header">
-            <div>
-              <p class="eyebrow">ART MEMO</p>
-              <h1>艺笺</h1>
-              <p class="lead">以文字设定气韵，用图像补充造型，用视频提供运动与氛围参考。</p>
-            </div>
-          </header>
+          <div class="prompt-main">
+            <button id="quickUploadBtn" class="add-tile" type="button" aria-label="上传参考素材">＋</button>
+            <textarea id="promptInput" class="prompt-editor" placeholder="以文字设定气韵，上传参考，创意无限可能"></textarea>
+          </div>
 
-          <section class="prompt-studio">
-            <div class="prompt-composer">
-              <label class="reference-drop image-reference">
-                <span>＋</span>
-                <input id="imageInput" type="file" accept="image/*" multiple>
-              </label>
-              <textarea id="promptInput" class="composer-input" placeholder="输入文字，上传图像或视频参考，描述你想要生成的艺术画面。"></textarea>
-              <div class="composer-actions">
-                <label class="composer-pill">
-                  图像参考
-                  <input type="file" accept="image/*" multiple data-proxy-input="image">
-                </label>
-                <label class="composer-pill">
-                  视频参考
-                  <input id="videoInput" type="file" accept="video/*" multiple>
-                </label>
-                <span id="assetCount" class="asset-count"></span>
-                <span id="errorBox" class="ghost-error hidden"></span>
-                <button id="generateBtn" class="send-btn" type="button">↑</button>
-              </div>
+          <div id="assetStrip" class="asset-strip"></div>
+
+          <div class="prompt-actions">
+            <div class="tool-row">
+              <button id="imageRefBtn" class="tool-pill" type="button">图像参考</button>
+              <button id="videoRefBtn" class="tool-pill" type="button">视频参考</button>
+              <button class="tool-pill" type="button">自动</button>
+              <button class="tool-pill" type="button">灵感搜索</button>
+              <button class="tool-pill" type="button">创意设计</button>
+              <span id="assetCount" class="asset-count"></span>
+              <span id="charCount" class="asset-count">0 / 600</span>
+              <span id="createState" class="state-pill">未输入</span>
             </div>
 
-            <div class="composer-assets">
-              <section>
-                <p class="eyebrow">IMAGE</p>
-                <div id="imageList" class="asset-list compact-assets"></div>
-              </section>
-              <section>
-                <p class="eyebrow">VIDEO</p>
-                <div id="videoList" class="asset-list compact-assets"></div>
-              </section>
-            </div>
-          </section>
-        </div>
-      </div>
+            <button id="generateBtn" class="generate-fab" type="button" aria-label="生成">
+              <span aria-hidden="true">↑</span>
+            </button>
+          </div>
+
+          <span id="errorBox" class="ghost-error hidden"></span>
+        </article>
+      </section>
     </main>
     <script src="js/data.js"></script>
     <script src="js/utils.js"></script>

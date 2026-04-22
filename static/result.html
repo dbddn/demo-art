@@ -3,62 +3,52 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>首次生成结果</title>
-    <link rel="stylesheet" href="css/styles.css">
+    <title>结果优化</title>
+    <link rel="stylesheet" href="css/base.css">
+    <link rel="stylesheet" href="css/result.css">
   </head>
   <body data-page="result">
-    <main class="page-shell">
-      <header class="page-header">
-        <div>
-          <button id="resultBackBtn" class="plain-btn result-back-btn" type="button">返回</button>
-          <p class="eyebrow">ART MEMO</p>
-          <!-- <h1 id="versionTitle">首次生成结果</h1> -->
-        </div>
-      </header>
+    <a class="floating-logo" href="create.html" aria-label="返回创作首页">
+      <img
+        class="product-logo"
+        src="https://minio-infmonkeys.d.run/monkeys/user-files/base/Ranpdy_tqpBOG4444qTxqgSAoLkU.svg"
+        alt="Logo"
+      >
+    </a>
 
+    <main class="result-page">
       <section id="workGrid" class="result-workspace">
-        <aside id="historyPanel" class="history-panel compact result-history">
-          <button id="collapseHistory" class="history-collapse-btn" type="button" aria-expanded="true">隐藏历史</button>
-          <div id="historyCollapsedLabel" class="collapsed-label hidden">历史版本</div>
-          <div id="historyBody">
-            <p class="eyebrow active-label">HISTORY</p>
-            <h2>历史版本</h2>
-            <p class="panel-hint">按时间记录每次生成与局部修改，点击可回看对应版本。</p>
+        <div class="workspace-topbar">
+          <button id="resultBackBtn" class="plain-btn result-back-btn" type="button">返回创作页</button>
+          <div class="version-strip" aria-label="历史版本">
             <div id="historyList"></div>
           </div>
-        </aside>
+        </div>
+
+        <div class="overall-card">
+          <span>AI 整体评价</span>
+          <p>当前版本叙事完整，建议继续强化主体边缘、控制霓虹外溢并细化地面反光层次。</p>
+        </div>
 
         <div class="board-panel">
           <div id="annotationBoard" class="annotation-board"></div>
         </div>
-
-        <aside id="resultPanel" class="side-panel result-side-panel">
-          <div id="panelBody" class="side-panel-body result-panel-body">
-            <section class="result-section">
-              <p class="eyebrow active-label">ANALYSIS</p>
-              <h2>AI 整体评价</h2>
-              <div class="small-paper analysis-summary">
-                <p>画面完成了“东方庭院 + 工业管线 + 霓虹界面”的混合世界观，当前优化重点是让主体更清晰、光影层次更稳、科技元素不过度抢焦。</p>
-              </div>
-            </section>
-            <section class="result-section selected-box">
-              <strong>当前局部</strong>
-              <p><b data-selected-title>尚未选择局部区域</b></p>
-              <p data-selected-desc>点击意见卡片或图中框选区域，选择一个局部修改目标。</p>
-            </section>
-            <section class="result-section edit-inline">
-              <h2>局部修改意见</h2>
-              <textarea id="editInstruction" placeholder="输入你希望这个局部如何修改，例如增强光影层次、减少亮度外溢。"></textarea>
-              <span id="errorBox" class="ghost-error hidden"></span>
-              <button id="refineBtn" data-requires-selection class="primary-btn" type="button">生成下一版</button>
-            </section>
-            <section class="result-section confirm-section">
-              <button id="goRefine" class="primary-btn secondary" type="button">确认最终版本</button>
-            </section>
-          </div>
-        </aside>
       </section>
     </main>
+
+    <section class="floating-editor" aria-label="局部修改">
+      <div class="selected-summary">
+        <span>当前局部</span>
+        <strong data-selected-title>尚未选择局部区域</strong>
+        <p data-selected-desc>请选择图片中的局部区域</p>
+      </div>
+      <textarea id="editInstruction" placeholder="选择局部后，输入你希望模型如何修改这个区域。"></textarea>
+      <span id="errorBox" class="ghost-error hidden"></span>
+      <div class="editor-actions">
+        <button id="refineBtn" data-requires-selection class="primary-btn" type="button">生成下一版</button>
+        <button id="goRefine" class="primary-btn secondary" type="button">确认最终版本</button>
+      </div>
+    </section>
     <script src="js/data.js"></script>
     <script src="js/utils.js"></script>
     <script src="js/state.js"></script>

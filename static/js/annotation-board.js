@@ -1,22 +1,6 @@
 (function () {
-  const cardSlots = [
-    { x: 2.5, y: 8, width: 23 },
-    { x: 2.5, y: 43, width: 23 },
-    { x: 74.5, y: 10, width: 23 },
-    { x: 37.5, y: 2.5, width: 25 },
-    { x: 2.5, y: 74, width: 25 },
-    { x: 73, y: 72, width: 24 }
-  ];
-
-  function getConnectorPoint(slot, boxCenter) {
-    const cardCenter = { x: slot.x + slot.width / 2, y: slot.y + 7 };
-    if (cardCenter.x < boxCenter.x) return { x: slot.x + slot.width, y: cardCenter.y };
-    if (cardCenter.x > boxCenter.x) return { x: slot.x, y: cardCenter.y };
-    return cardCenter;
-  }
-
   function renderAnnotationBoard(root, state, version) {
-    let frame = { x: 22, y: 22, width: 56, height: 56 };
+    let frame = { x: 50, y: 51, width: 62, height: 84 };
     let dragStart = null;
     let previewAnnotationId = null;
 
@@ -44,8 +28,8 @@
       const bounds = root.getBoundingClientRect();
       const dx = ((event.clientX - dragStart.x) / bounds.width) * 100;
       const dy = ((event.clientY - dragStart.y) / bounds.height) * 100;
-      frame.x = window.ArtUtils.clamp(dragStart.frame.x + dx, 17, 27);
-      frame.y = window.ArtUtils.clamp(dragStart.frame.y + dy, 16, 28);
+      frame.x = window.ArtUtils.clamp(dragStart.frame.x + dx, 44, 56);
+      frame.y = window.ArtUtils.clamp(dragStart.frame.y + dy, 46, 56);
       draw();
     });
 
@@ -85,8 +69,14 @@
       svg.innerHTML = "";
       cardLayer.innerHTML = "";
 
-      drawAnnotationLayer(svg, version, state, frame, select, activeId, preview, clearPreview);
-      drawCritiqueCards(cardLayer, version, state, select, activeId, preview, clearPreview);
+      const projectedFrame = {
+        x: frame.x - frame.width / 2,
+        y: frame.y - frame.height / 2,
+        width: frame.width,
+        height: frame.height
+      };
+      drawAnnotationLayer(svg, version, state, projectedFrame, select, activeId, preview, clearPreview);
+      drawCritiqueCard(cardLayer, version, state, projectedFrame, select, activeId, preview, clearPreview);
     }
 
     draw();
@@ -101,10 +91,7 @@
       const selected = annotation.id === state.selectedAnnotationId;
       const active = annotation.id === activeId;
       const box = window.ArtUtils.projectBox(annotation.box, frame);
-      const slot = cardSlots[originalIndex % cardSlots.length];
       const boxCenter = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-      const connector = getConnectorPoint(slot, boxCenter);
-      const elbowX = connector.x < boxCenter.x ? connector.x + 3.5 : connector.x - 3.5;
       const group = window.ArtUtils.svgEl("g", {
         class: `annotation-hit ${active ? "selected" : "muted"}`
       });
@@ -113,16 +100,6 @@
       group.addEventListener("mouseenter", () => onPreview(annotation.id));
       group.addEventListener("mouseleave", onClearPreview);
       group.append(
-        window.ArtUtils.svgEl("path", {
-          d: `M ${boxCenter.x} ${boxCenter.y} L ${elbowX} ${boxCenter.y} L ${connector.x} ${connector.y}`,
-          fill: "none",
-          stroke: active ? "#7c79e6" : "#111111",
-          "stroke-width": active ? "2.2" : "1.25",
-          "stroke-opacity": active ? "0.95" : "0.42",
-          "stroke-linecap": "round",
-          "stroke-linejoin": "round",
-          "vector-effect": "non-scaling-stroke"
-        }),
         window.ArtUtils.svgEl("rect", {
           x: box.x,
           y: box.y,
@@ -147,26 +124,30 @@
     });
   }
 
-  function drawCritiqueCards(cardLayer, version, state, onSelect, activeId, onPreview, onClearPreview) {
-    version.annotations.forEach((annotation, index) => {
-      const slot = cardSlots[index % cardSlots.length];
-      const selected = annotation.id === state.selectedAnnotationId;
-      const active = annotation.id === activeId;
-      const card = document.createElement("button");
-      card.type = "button";
-      card.className = `critique-card ${active ? "selected" : "muted"} ${selected ? "is-locked" : ""}`;
-      card.style.left = `${slot.x}%`;
-      card.style.top = `${slot.y}%`;
-      card.style.width = `${slot.width}%`;
-      card.innerHTML = `
-        <p class="critique-card-title">${window.ArtUtils.escapeHtml(annotation.title)}</p>
-        <p class="critique-card-desc">${window.ArtUtils.escapeHtml(annotation.description)}</p>
-      `;
-      card.addEventListener("click", () => onSelect(annotation.id));
-      card.addEventListener("mouseenter", () => onPreview(annotation.id));
-      card.addEventListener("mouseleave", onClearPreview);
-      cardLayer.appendChild(card);
-    });
+  function drawCritiqueCard(cardLayer, version, state, frame, onSelect, activeId, onPreview, onClearPreview) {
+    const annotation = version.annotations.find((item) => item.id === activeId);
+    if (!annotation) return;
+
+    const box = window.ArtUtils.projectBox(annotation.box, frame);
+    const card = document.createElement("button");
+    const cardWidth = 27;
+    const left = window.ArtUtils.clamp(box.x + box.width + 2, 3, 100 - cardWidth - 3);
+    const top = window.ArtUtils.clamp(box.y + box.height / 2 - 8, 4, 78);
+    const selected = annotation.id === state.selectedAnnotationId;
+
+    card.type = "button";
+    card.className = `critique-card selected ${selected ? "is-locked" : ""}`;
+    card.style.left = `${left}%`;
+    card.style.top = `${top}%`;
+    card.style.width = `${cardWidth}%`;
+    card.innerHTML = `
+      <p class="critique-card-title">${window.ArtUtils.escapeHtml(annotation.title)}</p>
+      <p class="critique-card-desc">${window.ArtUtils.escapeHtml(annotation.description)}</p>
+    `;
+    card.addEventListener("click", () => onSelect(annotation.id));
+    card.addEventListener("mouseenter", () => onPreview(annotation.id));
+    card.addEventListener("mouseleave", onClearPreview);
+    cardLayer.appendChild(card);
   }
 
   window.ArtAnnotationBoard = {

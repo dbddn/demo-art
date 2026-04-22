@@ -4,48 +4,73 @@
     const promptInput = document.querySelector("#promptInput");
     const imageInput = document.querySelector("#imageInput");
     const videoInput = document.querySelector("#videoInput");
-    const imageList = document.querySelector("#imageList");
-    const videoList = document.querySelector("#videoList");
-    const imageProxyInputs = document.querySelectorAll('[data-proxy-input="image"]');
+    const assetStrip = document.querySelector("#assetStrip");
     const assetCount = document.querySelector("#assetCount");
     const errorBox = document.querySelector("#errorBox");
     const generateBtn = document.querySelector("#generateBtn");
-    const navCreate = document.querySelector("#navCreate");
-    const navGallery = document.querySelector("#navGallery");
+    const quickUploadBtn = document.querySelector("#quickUploadBtn");
+    const imageRefBtn = document.querySelector("#imageRefBtn");
+    const videoRefBtn = document.querySelector("#videoRefBtn");
+    const charCount = document.querySelector("#charCount");
+    const createState = document.querySelector("#createState");
+    let lastGenerateStatus = "idle";
 
     promptInput.value = state.prompt;
     promptInput.addEventListener("input", () => {
       state.prompt = promptInput.value;
       window.ArtState.saveState(state);
-      updateAssetCount();
+      updatePromptMeta();
+      updateCreateState();
     });
 
     imageInput.addEventListener("change", (event) => handleFiles(event, "image"));
-    imageProxyInputs.forEach((input) => input.addEventListener("change", (event) => handleFiles(event, "image")));
     videoInput.addEventListener("change", (event) => handleFiles(event, "video"));
+    quickUploadBtn.addEventListener("click", () => imageInput.click());
+    imageRefBtn.addEventListener("click", () => imageInput.click());
+    videoRefBtn.addEventListener("click", () => videoInput.click());
     generateBtn.addEventListener("click", handleGenerate);
-    if (navCreate) navCreate.classList.add("active");
-    if (navGallery) {
-      navGallery.addEventListener("click", () => {
-        const latest = state.versions[state.versions.length - 1];
-        const to = latest ? `refine.html?versionId=${encodeURIComponent(latest.id)}` : "refine.html";
-        window.location.href = to;
-      });
-    }
 
     function handleGenerate() {
       hideError(errorBox);
       if (!state.prompt.trim()) {
         showError(errorBox, "请输入文字提示后再生成图像。");
+        lastGenerateStatus = "empty";
+        updateCreateState();
         return;
       }
 
-      generateBtn.disabled = true;
-      generateBtn.textContent = "生成中...";
+      setGenerateButtonState("loading");
+      lastGenerateStatus = "loading";
+      updateCreateState();
       window.setTimeout(() => {
+        const failed = Math.random() < 0.12;
+        if (failed) {
+          setGenerateButtonState("idle");
+          lastGenerateStatus = "failed";
+          showError(errorBox, "生成失败，请调整提示词或参数后重试。");
+          updateCreateState();
+          return;
+        }
+
         const version = window.ArtState.createVersion(state);
+        lastGenerateStatus = "success";
+        hideError(errorBox);
+        updateCreateState();
+        setGenerateButtonState("idle");
         window.location.href = `result.html?versionId=${encodeURIComponent(version.id)}`;
-      }, 450);
+      }, 1100);
+    }
+
+    function setGenerateButtonState(mode) {
+      if (mode === "loading") {
+        generateBtn.disabled = true;
+        generateBtn.classList.add("is-loading");
+        generateBtn.innerHTML = "<span aria-hidden=\"true\"></span>";
+        return;
+      }
+      generateBtn.disabled = false;
+      generateBtn.classList.remove("is-loading");
+      generateBtn.innerHTML = "<span aria-hidden=\"true\">↑</span>";
     }
 
     function handleFiles(event, type) {
@@ -62,17 +87,18 @@
       event.target.value = "";
       window.ArtState.saveState(state);
       renderAssets();
+      updateCreateState();
     }
 
     function removeAsset(assetId) {
       state.assets = state.assets.filter((asset) => asset.id !== assetId);
       window.ArtState.saveState(state);
       renderAssets();
+      updateCreateState();
     }
 
     function renderAssets() {
-      renderAssetList(imageList, state.assets, "image", removeAsset);
-      renderAssetList(videoList, state.assets, "video", removeAsset);
+      renderAssetStrip(assetStrip, state.assets, removeAsset);
       updateAssetCount();
     }
 
@@ -82,7 +108,35 @@
       assetCount.textContent = `当前素材：${imageCount} 张图像 / ${videoCount} 段视频`;
     }
 
+    function updatePromptMeta() {
+      charCount.textContent = `${promptInput.value.trim().length} / 600`;
+    }
+
+    function updateCreateState() {
+      const hasPrompt = Boolean(promptInput.value.trim());
+      const hasAssets = state.assets.length > 0;
+      if (lastGenerateStatus === "loading") {
+        createState.textContent = "生成中";
+        return;
+      }
+      if (lastGenerateStatus === "failed") {
+        createState.textContent = "生成失败";
+        return;
+      }
+      if (lastGenerateStatus === "success") {
+        createState.textContent = "生成成功";
+        return;
+      }
+      if (!hasPrompt) {
+        createState.textContent = "未输入";
+        return;
+      }
+      createState.textContent = hasAssets ? "已输入 + 已上传素材" : "已输入";
+    }
+
+    updatePromptMeta();
     renderAssets();
+    updateCreateState();
   }
 
   function initResultPage() {
@@ -101,12 +155,19 @@
       version = nextVersion;
       if (version.editMeta?.annotationId) {
         state.selectedAnnotationId = version.editMeta.annotationId;
+      } else if (!version.annotations.some((annotation) => annotation.id === state.selectedAnnotationId)) {
+        state.selectedAnnotationId = null;
       }
       window.ArtState.upsertVersion(state, version);
       window.ArtState.saveState(state);
       window.history.replaceState(null, "", `result.html?versionId=${encodeURIComponent(version.id)}`);
       setText("#versionTitle", `生成结果：版本 ${version.index}`);
       setText("#changeSummary", version.changeSummary);
+      const finalBtn = document.querySelector("#goRefine");
+      if (finalBtn) {
+        finalBtn.disabled = Boolean(version.isFinal);
+        finalBtn.textContent = version.isFinal ? "已确认为最终版本" : "确认最终版本";
+      }
       window.ArtAnnotationBoard.renderAnnotationBoard(document.querySelector("#annotationBoard"), state, version);
       updateSelectionText(version, state);
       renderHistory(state, version.id, version, renderCurrent);
@@ -117,17 +178,7 @@
   }
 
   function initRefinePage() {
-    const state = window.ArtState.loadState();
-    const version = getCurrentVersion(state);
-    const backResultBtn = document.querySelector("#backResultBtn");
-    window.ArtState.upsertVersion(state, version);
-    window.ArtState.saveState(state);
-    renderGallery(state, version.id);
-    if (backResultBtn) {
-      backResultBtn.addEventListener("click", () => {
-        window.location.href = `result.html?versionId=${encodeURIComponent(version.id)}`;
-      });
-    }
+    window.location.href = "create.html";
   }
 
   function getCurrentVersion(state) {
@@ -135,17 +186,29 @@
     return window.ArtState.findVersion(state, versionId) || window.ArtState.fallbackVersion(versionId);
   }
 
-  function renderAssetList(list, allAssets, type, onRemove) {
+  function renderAssetList(list, allAssets, type, onRemove, onUpload) {
     const assets = allAssets.filter((asset) => asset.type === type);
     list.innerHTML = "";
 
     if (assets.length === 0) {
-      const empty = document.createElement("div");
-      empty.className = "empty-state";
-      empty.textContent = type === "image" ? "暂无图像素材" : "暂无视频素材";
-      list.appendChild(empty);
+      const emptyUpload = document.createElement("button");
+      emptyUpload.type = "button";
+      emptyUpload.className = "asset-upload-drop";
+      emptyUpload.innerHTML = `
+        <span class="drop-plus">＋</span>
+        <span class="drop-text">${type === "image" ? "上传图像素材" : "上传视频素材"}</span>
+      `;
+      emptyUpload.addEventListener("click", onUpload);
+      list.appendChild(emptyUpload);
       return;
     }
+
+    const addMore = document.createElement("button");
+    addMore.type = "button";
+    addMore.className = "asset-upload-drop compact";
+    addMore.innerHTML = `<span class="drop-plus">＋</span><span class="drop-text">继续上传</span>`;
+    addMore.addEventListener("click", onUpload);
+    list.appendChild(addMore);
 
     assets.forEach((asset) => {
       const card = document.createElement("div");
@@ -169,6 +232,31 @@
     });
   }
 
+  function renderAssetStrip(list, assets, onRemove) {
+    list.innerHTML = "";
+
+    assets.forEach((asset) => {
+      const chip = document.createElement("div");
+      chip.className = "asset-chip";
+
+      const media = document.createElement(asset.type === "image" ? "img" : "video");
+      media.src = asset.previewUrl;
+      if (asset.type === "video") media.muted = true;
+
+      const name = document.createElement("span");
+      name.textContent = asset.name;
+
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.textContent = "×";
+      remove.setAttribute("aria-label", "删除素材");
+      remove.addEventListener("click", () => onRemove(asset.id));
+
+      chip.append(media, name, remove);
+      list.appendChild(chip);
+    });
+  }
+
   function renderResultPanel(state, getVersion, onVersionChange) {
     const historyToggle = document.querySelector("#collapseHistory");
     const historyBody = document.querySelector("#historyBody");
@@ -179,13 +267,15 @@
     const refineBtn = document.querySelector("#refineBtn");
     const error = document.querySelector("#errorBox");
 
-    historyToggle.addEventListener("click", () => {
-      const isCollapsed = workGrid.classList.toggle("history-collapsed");
-      historyBody.classList.toggle("hidden", isCollapsed);
-      historyCollapsed.classList.toggle("hidden", !isCollapsed);
-      historyToggle.textContent = isCollapsed ? "显示历史" : "隐藏历史";
-      historyToggle.setAttribute("aria-expanded", String(!isCollapsed));
-    });
+    if (historyToggle && historyBody && historyCollapsed && workGrid) {
+      historyToggle.addEventListener("click", () => {
+        const isCollapsed = workGrid.classList.toggle("history-collapsed");
+        historyBody.classList.toggle("hidden", isCollapsed);
+        historyCollapsed.classList.toggle("hidden", !isCollapsed);
+        historyToggle.textContent = isCollapsed ? "显示历史" : "隐藏历史";
+        historyToggle.setAttribute("aria-expanded", String(!isCollapsed));
+      });
+    }
 
     refineBtn.addEventListener("click", () => {
       hideError(error);
@@ -198,17 +288,24 @@
         return;
       }
       refineBtn.disabled = true;
-      refineBtn.textContent = "生成中...";
+      refineBtn.classList.add("is-loading");
+      refineBtn.textContent = "生成中";
       window.setTimeout(() => {
         const next = window.ArtState.createRefinedVersion(state, getVersion(), input.value.trim());
         input.value = "";
         refineBtn.disabled = false;
+        refineBtn.classList.remove("is-loading");
         refineBtn.textContent = "生成下一版";
         onVersionChange(next);
       }, 450);
     });
     goRefine.addEventListener("click", () => {
-      window.location.href = `refine.html?versionId=${encodeURIComponent(getVersion().id)}`;
+      const version = getVersion();
+      version.isFinal = true;
+      window.ArtState.upsertVersion(state, version);
+      window.ArtState.saveState(state);
+      goRefine.disabled = true;
+      goRefine.textContent = "已确认为最终版本";
     });
   }
 
@@ -254,9 +351,10 @@
       item.className = `history-item ${version.id === currentId ? "active" : ""}`;
       item.innerHTML = `
         <img src="${version.imageUrl}" alt="version ${version.index}">
-        <div class="history-body">
-          ${renderHistoryBody(version)}
-        </div>
+        <span class="history-copy">
+          <strong>版本 ${version.index}</strong>
+          <span>${window.ArtUtils.formatTime(version.createdAt)}</span>
+        </span>
       `;
       item.addEventListener("click", () => {
         if (onSelect) {
@@ -269,41 +367,38 @@
     });
   }
 
-  function renderGallery(state, currentId, targetSelector) {
+  function renderGallery(state, currentId, targetSelector, tab, emptyNode) {
     const grid = document.querySelector(targetSelector || "#galleryGrid");
     if (!grid) return;
     const versions = state.versions.length > 0 ? state.versions : [getCurrentVersion(state)];
+    const scoped = selectGalleryVersions(versions, tab || "all");
     grid.innerHTML = "";
 
-    versions.forEach((version, index) => {
+    if (emptyNode) emptyNode.classList.toggle("hidden", scoped.length > 0);
+
+    scoped.forEach((version, index) => {
       const item = document.createElement("article");
       item.className = `gallery-item ${index % 3 === 0 ? "large" : ""} ${version.id === currentId ? "current" : ""}`;
       item.innerHTML = `
         <img src="${version.imageUrl}" alt="version ${version.index}">
         <div class="gallery-caption">
           <strong>版本 ${version.index}</strong>
+          ${version.id === currentId ? '<span class="current-badge">当前版本</span>' : ""}
           <p>${window.ArtUtils.escapeHtml(version.editMeta?.desiredEffect || version.changeSummary)}</p>
+          <span class="history-meta">${window.ArtUtils.formatTime(version.createdAt)}</span>
         </div>
       `;
+      item.addEventListener("click", () => {
+        window.location.href = `result.html?versionId=${encodeURIComponent(version.id)}`;
+      });
       grid.appendChild(item);
     });
   }
 
-  function renderHistoryBody(version) {
-    if (!version.editMeta) {
-      return `
-        <p class="history-title">版本 ${version.index}</p>
-        <span class="history-meta">${window.ArtUtils.formatTime(version.createdAt)}</span>
-        <p class="history-note history-footnote">${window.ArtUtils.escapeHtml(version.changeSummary)}</p>
-      `;
-    }
-
-    return `
-      <p class="history-title">版本 ${version.index} · ${window.ArtUtils.escapeHtml(version.editMeta.title)}</p>
-      <span class="history-meta">${window.ArtUtils.formatTime(version.createdAt)}</span>
-      <p class="history-note">目标：${window.ArtUtils.escapeHtml(version.editMeta.desiredEffect)}</p>
-      <p class="history-note history-footnote">原因：${window.ArtUtils.escapeHtml(version.editMeta.reason)}</p>
-    `;
+  function selectGalleryVersions(versions, tab) {
+    if (tab === "all") return versions;
+    if (tab === "featured") return versions.slice(-6).reverse();
+    return [...versions].filter((version) => version.index % 2 === 0).reverse();
   }
 
   function updateSelectionText(version, state) {
@@ -312,11 +407,18 @@
       node.textContent = selected ? selected.title : "尚未选择局部区域";
     });
     document.querySelectorAll("[data-selected-desc]").forEach((node) => {
-      node.textContent = selected ? selected.description : "点击意见卡片或图中框选区域，选择一个局部修改目标。";
+      node.textContent = selected ? selected.description : "请选择图片中的局部区域";
     });
     document.querySelectorAll("[data-requires-selection]").forEach((node) => {
       node.disabled = !selected;
     });
+    const input = document.querySelector("#editInstruction");
+    if (input) {
+      input.disabled = !selected;
+      input.placeholder = selected
+        ? "输入你希望模型如何修改这个局部。"
+        : "请选择图片中的局部区域";
+    }
   }
 
   function showError(errorBox, message) {
