@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Demo</title>
+    <link rel="stylesheet" href="css/styles.css">
+  </head>
+  <body data-page="create">
+    <main class="page-shell">
+      <div class="create-layout">
+        <aside class="create-left-nav">
+          <p class="eyebrow">ART MEMO</p>
+          <h2>艺笺</h2>
+          <button id="navCreate" class="left-nav-btn active" type="button">创作</button>
+          <button id="navGallery" class="left-nav-btn" type="button">画廊</button>
+        </aside>
+
+        <div>
+          <header class="page-header">
+            <div>
+              <p class="eyebrow">ART MEMO</p>
+              <h1>艺笺</h1>
+              <p class="lead">以文字设定气韵，用图像补充造型，用视频提供运动与氛围参考。</p>
+            </div>
+          </header>
+
+          <section class="prompt-studio">
+            <div class="prompt-composer">
+              <label class="reference-drop image-reference">
+                <span>＋</span>
+                <input id="imageInput" type="file" accept="image/*" multiple>
+              </label>
+              <textarea id="promptInput" class="composer-input" placeholder="输入文字，上传图像或视频参考，描述你想要生成的艺术画面。"></textarea>
+              <div class="composer-actions">
+                <label class="composer-pill">
+                  图像参考
+                  <input type="file" accept="image/*" multiple data-proxy-input="image">
+                </label>
+                <label class="composer-pill">
+                  视频参考
+                  <input id="videoInput" type="file" accept="video/*" multiple>
+                </label>
+                <span id="assetCount" class="asset-count"></span>
+                <span id="errorBox" class="ghost-error hidden"></span>
+                <button id="generateBtn" class="send-btn" type="button">↑</button>
+              </div>
+            </div>
+
+            <div class="composer-assets">
+              <section>
+                <p class="eyebrow">IMAGE</p>
+                <div id="imageList" class="asset-list compact-assets"></div>
+              </section>
+              <section>
+                <p class="eyebrow">VIDEO</p>
+                <div id="videoList" class="asset-list compact-assets"></div>
+              </section>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+    <script src="js/data.js"></script>
+    <script src="js/utils.js"></script>
+    <script src="js/state.js"></script>
+    <script src="js/annotation-board.js"></script>
+    <script src="js/pages.js"></script>
+    <script src="js/main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>首次生成结果</title>
+    <link rel="stylesheet" href="css/styles.css">
+  </head>
+  <body data-page="result">
+    <main class="page-shell">
+      <header class="page-header">
+        <div>
+          <button id="resultBackBtn" class="plain-btn result-back-btn" type="button">返回</button>
+          <p class="eyebrow">ART MEMO</p>
+          <!-- <h1 id="versionTitle">首次生成结果</h1> -->
+        </div>
+      </header>
+
+      <section id="workGrid" class="result-workspace">
+        <aside id="historyPanel" class="history-panel compact result-history">
+          <button id="collapseHistory" class="history-collapse-btn" type="button" aria-expanded="true">隐藏历史</button>
+          <div id="historyCollapsedLabel" class="collapsed-label hidden">历史版本</div>
+          <div id="historyBody">
+            <p class="eyebrow active-label">HISTORY</p>
+            <h2>历史版本</h2>
+            <p class="panel-hint">按时间记录每次生成与局部修改，点击可回看对应版本。</p>
+            <div id="historyList"></div>
+          </div>
+        </aside>
+
+        <div class="board-panel">
+          <div id="annotationBoard" class="annotation-board"></div>
+        </div>
+
+        <aside id="resultPanel" class="side-panel result-side-panel">
+          <div id="panelBody" class="side-panel-body result-panel-body">
+            <section class="result-section">
+              <p class="eyebrow active-label">ANALYSIS</p>
+              <h2>AI 整体评价</h2>
+              <div class="small-paper analysis-summary">
+                <p>画面完成了“东方庭院 + 工业管线 + 霓虹界面”的混合世界观，当前优化重点是让主体更清晰、光影层次更稳、科技元素不过度抢焦。</p>
+              </div>
+            </section>
+            <section class="result-section selected-box">
+              <strong>当前局部</strong>
+              <p><b data-selected-title>尚未选择局部区域</b></p>
+              <p data-selected-desc>点击意见卡片或图中框选区域，选择一个局部修改目标。</p>
+            </section>
+            <section class="result-section edit-inline">
+              <h2>局部修改意见</h2>
+              <textarea id="editInstruction" placeholder="输入你希望这个局部如何修改，例如增强光影层次、减少亮度外溢。"></textarea>
+              <span id="errorBox" class="ghost-error hidden"></span>
+              <button id="refineBtn" data-requires-selection class="primary-btn" type="button">生成下一版</button>
+            </section>
+            <section class="result-section confirm-section">
+              <button id="goRefine" class="primary-btn secondary" type="button">确认最终版本</button>
+            </section>
+          </div>
+        </aside>
+      </section>
+    </main>
+    <script src="js/data.js"></script>
+    <script src="js/utils.js"></script>
+    <script src="js/state.js"></script>
+    <script src="js/annotation-board.js"></script>
+    <script src="js/pages.js"></script>
+    <script src="js/main.js"></script>
+  </body>
+</html>
